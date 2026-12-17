@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>인터벌 타이머</title>
+<meta name="claude:search" content="운동용 인터벌 타이머 앱. 준비·운동·휴식 시간과 세트 수를 정하고 시작하면, 각 구간이 끝나기 3초 전에 비프음과 한국어 음성으로 알려준다. 운동은 주황, 휴식은 파랑으로 화면 전체가 바뀌는 큰 숫자 타이머이며 타바타 같은 프리셋과 내 설정 저장을 지원한다. HIIT 타이머, 타바타 타이머, 서킷 트레이닝 타이머.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ee,#111214);--card:light-dark(#fff,#1b1d20);--ink:light-dark(#141518,#f2f2f0);--mute:light-dark(#5d6168,#9b9ea4);--line:light-dark(#e0ded8,#2b2e32);--work:#ff4f2e;--rest:#1f7fe8;--prep:#3b414b;--end:#15171a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--rest);outline-offset:2px}
+.num{font-family:"Barlow Condensed","Noto Sans KR",sans-serif;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+
+/* hero */
+.hero{background:var(--work);color:#fff;padding-top:max(clamp(24px,4vw,52px),env(safe-area-inset-top,0px))}
+h1{margin:0;font-size:20px;font-weight:800}
+.sum{font-size:clamp(64px,14vw,150px);line-height:.95;margin:14px 0 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:.12em .28em}
+.sum small{font-size:.38em;opacity:.8;font-weight:600}
+.sum .r{color:#13213a}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;opacity:.92}
+.tl{display:flex;gap:3px;height:22px;margin:18px 0 20px}
+.tl i{flex:1;border-radius:4px;background:#fff}
+.tl .rest{background:#13213a}.tl .prep{background:rgba(255,255,255,.4)}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+#go{background:#fff;color:var(--work);border:0;border-radius:999px;font-size:22px;font-weight:800;padding:14px 44px;min-height:60px}
+#total{font-size:18px;font-weight:600}
+
+/* settings */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 20px 20px}
+h2{font-size:17px;margin:16px 0 4px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row b,.sw b{display:block;font-size:17px}
+.row span,.sw span{display:block;font-size:13px;color:var(--mute)}
+.sum small{white-space:nowrap}
+.row .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.step{display:flex;align-items:center;gap:6px;flex:none}
+.step button{width:48px;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font-size:24px;line-height:1;font-weight:600}
+.step input{width:84px;height:48px;text-align:center;font-size:28px;border:0;background:transparent;border-radius:10px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.sw input{appearance:none;-webkit-appearance:none;width:54px;height:32px;border-radius:99px;background:var(--line);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.sw input:checked{background:var(--work)}.sw input:checked::after{transform:translateX(22px)}
+.hint{font-size:14px;color:var(--mute);margin:12px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:44px;padding:0 4px 0 16px;font-size:15px}
+.chip>button{border:0;background:none;min-height:44px;padding:0 12px 0 0;font-weight:600}
+.chip>button.x{padding:0 10px;color:var(--mute);font-size:18px}
+.chip.fixed{padding-right:4px}
+.btn2{margin-top:12px;border:1px solid var(--line);background:var(--bg);border-radius:12px;min-height:46px;padding:0 16px;font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+
+/* run screen */
+#run{position:fixed;inset:0;z-index:5;background:var(--c);color:#fff;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));transition:background .25s;user-select:none;-webkit-user-select:none}
+#run[hidden]{display:none}
+#run[data-t=work]{--c:var(--work)}#run[data-t=rest]{--c:var(--rest)}#run[data-t=prep]{--c:var(--prep)}#run[data-t=end]{--c:var(--end)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+#rPhase{font-size:clamp(28px,6vw,52px);font-weight:800;line-height:1.05}
+#rSet{font-size:clamp(28px,6vw,52px)}
+#rSet small{font-size:.55em;opacity:.75;font-weight:600}
+#rMid{flex:1;display:grid;place-items:center;align-content:center;min-height:0}
+#rTime{font-size:min(44vw,52vh);line-height:.85;margin:0}
+#rTime.warn{animation:pulse 1s ease-out}
+@keyframes pulse{0%{transform:scale(1.08)}100%{transform:scale(1)}}
+#rNext{font-size:clamp(18px,3vw,26px);opacity:.9;text-align:center;font-weight:600}
+.bar{height:10px;border-radius:99px;background:rgba(0,0,0,.22);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:0;background:#fff;border-radius:99px}
+#rTl{height:14px;margin:12px 0}
+#rTl i{opacity:.95}#rTl .rest{background:#13213a}
+#run[data-t=rest] #rTl .rest{background:#0b2c55}
+#rTl i.past{opacity:.3}#rTl i.on{outline:2px solid #fff;outline-offset:2px}
+.ctl{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px;margin-top:6px}
+.ctl button{min-height:64px;border-radius:18px;border:0;background:rgba(0,0,0,.2);color:#fff;font-size:19px;font-weight:700}
+#bPause{background:#fff;color:var(--c);font-size:22px}
+#bStop.arm{background:#fff;color:#c0281a}
+#rTotal{text-align:center;font-size:15px;opacity:.85;margin-top:10px}
+#run[data-t=end] .ctl{grid-template-columns:1fr 1fr}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-height:500px){#rTime{font-size:min(30vw,46vh)}.ctl button{min-height:50px}}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <h1>인터벌 타이머</h1>
+    <div class="sum num" id="sum"></div>
+    <div class="legend" id="legend"></div>
+    <div class="tl" id="tl"></div>
+    <div class="go">
+      <button id="go">시작</button>
+      <span id="total"></span>
+    </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap grid">
+    <section class="card">
+      <h2>시간과 세트</h2>
+      <div id="rows"></div>
+      <p class="hint">숫자를 눌러 직접 입력할 수 있어요. 90 또는 1:30처럼 쓰면 됩니다. ± 버튼은 길게 누르면 빨리 바뀌어요.</p>
+    </section>
+    <section class="card">
+      <h2>알림</h2>
+      <label class="sw" for="t-beep"><div><b>비프음</b><span>끝나기 3·2·1초 전, 전환할 때 삐 소리</span></div><input type="checkbox" id="t-beep"></label>
+      <label class="sw" for="t-voice"><div><b>음성 안내</b><span>“3초 후 휴식”, “3초 후 운동 시작”처럼 말해 줘요</span></div><input type="checkbox" id="t-voice"></label>
+      <label class="sw" for="t-skip"><div><b>마지막 세트 뒤 휴식 생략</b><span>마지막 운동이 끝나면 바로 종료</span></div><input type="checkbox" id="t-skip"></label>
+      <div class="btns"><button class="btn2" id="test">소리 테스트</button></div>
+      <h2>프리셋</h2>
+      <div class="chips" id="presets"></div>
+      <button class="btn2" id="save">현재 설정 저장</button>
+      <p class="hint">아이패드 옆면 무음 모드나 제어 센터 음소거가 켜져 있으면 소리가 안 날 수 있어요. 운동 중에는 화면이 꺼지지 않도록 유지합니다.</p>
+    </section>
+  </div>
+</main>
+
+<div id="run" hidden data-t="prep">
+  <div class="top"><span id="rPhase">준비</span><span id="rSet" class="num"></span></div>
+  <div id="rMid"><div id="rTime" class="num">10</div></div>
+  <div id="rNext"></div>
+  <div class="bar"><i id="rBar"></i></div>
+  <div class="tl" id="rTl"></div>
+  <div class="ctl">
+    <button id="bStop">종료</button>
+    <button id="bPause">일시정지</button>
+    <button id="bSkip">건너뛰기</button>
+  </div>
+  <div id="rTotal"></div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const parse = t => { t = String(t).trim(); if (t.includes(':')) { const [a, b] = t.split(':'); return (+a || 0) * 60 + (+b || 0); } return Math.round(+t) || 0; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+const F = [
+  { k: 'prep', n: '준비', d: '시작 전 카운트다운', c: 'var(--prep)', step: 5, min: 0, max: 600, time: 1 },
+  { k: 'work', n: '운동', d: '한 세트 운동 시간', c: 'var(--work)', step: 5, min: 5, max: 3600, time: 1 },
+  { k: 'rest', n: '휴식', d: '세트 사이 쉬는 시간', c: 'var(--rest)', step: 5, min: 0, max: 3600, time: 1 },
+  { k: 'sets', n: '세트', d: '반복 횟수', c: 'var(--ink)', step: 1, min: 1, max: 99 }
+];
+const BUILT = [
+  { prep: 10, work: 20, rest: 10, sets: 8, name: '타바타 20/10 × 8' },
+  { prep: 10, work: 30, rest: 30, sets: 10, name: '30/30 × 10' },
+  { prep: 10, work: 40, rest: 20, sets: 10, name: '40/20 × 10' },
+  { prep: 10, work: 60, rest: 30, sets: 6, name: '1분/30초 × 6' }
+];
+const DEF = { prep: 10, work: 30, rest: 15, sets: 8, beep: true, voice: true, skipLast: true };
+
+const hot = window.claude && window.claude.hot;
+let cfg = Object.assign({}, DEF, store.get('it.cfg', {}), (hot && hot.data && hot.data.cfg) || {});
+let mine = store.get('it.presets', []);
+
+/* ---------- setup screen ---------- */
+$('rows').innerHTML = F.map(f => `
+  <div class="row">
+    <div><b><i class="dot" style="background:${f.c}"></i>${f.n}</b><span>${f.d}</span></div>
+    <div class="step">
+      <button data-k="${f.k}" data-d="-1" aria-label="${f.n} 줄이기">−</button>
+      <input id="f-${f.k}" class="num" inputmode="${f.time ? 'text' : 'numeric'}" aria-label="${f.n}">
+      <button data-k="${f.k}" data-d="1" aria-label="${f.n} 늘리기">+</button>
+    </div>
+  </div>`).join('');
+
+const clamp = (f, v) => Math.min(f.max, Math.max(f.min, v));
+const showVal = f => { $('f-' + f.k).value = f.time ? fmt(cfg[f.k]) : cfg[f.k]; };
+const save = () => { store.set('it.cfg', cfg); };
+
+const plan = () => {
+  const p = [];
+  if (cfg.prep > 0) p.push({ t: 'prep', d: cfg.prep, s: 1 });
+  for (let i = 1; i <= cfg.sets; i++) {
+    p.push({ t: 'work', d: cfg.work, s: i });
+    if (cfg.rest > 0 && !(cfg.skipLast && i === cfg.sets)) p.push({ t: 'rest', d: cfg.rest, s: i });
+  }
+  return p;
+};
+const tlHtml = p => p.map((x, i) => `<i class="${x.t}" data-i="${i}" style="flex:${x.d}"></i>`).join('');
+
+const refresh = () => {
+  F.forEach(showVal);
+  $('t-beep').checked = cfg.beep; $('t-voice').checked = cfg.voice; $('t-skip').checked = cfg.skipLast;
+  const p = plan(), tot = p.reduce((a, x) => a + x.d, 0);
+  $('sum').innerHTML = `<span>${fmt(cfg.work)}<small> 운동</small></span><span class="r">${fmt(cfg.rest)}<small> 휴식</small></span><span>× ${cfg.sets}<small> 세트</small></span>`;
+  $('legend').innerHTML = `<span>준비 ${fmt(cfg.prep)}</span><span>3초 전 알림: ${[cfg.beep && '비프음', cfg.voice && '음성'].filter(Boolean).join(' + ') || '꺼짐'}</span>`;
+  $('tl').innerHTML = tlHtml(p);
+  $('total').textContent = '총 ' + fmt(tot);
+  renderPresets();
+  save();
+};
+
+const bump = (k, dir) => {
+  const f = F.find(x => x.k === k);
+  let step = f.step;
+  if (f.time && cfg[k] + (dir > 0 ? 0 : -1) >= 120) step = 15;
+  cfg[k] = clamp(f, cfg[k] + dir * step);
+  refresh();
+};
+let holdT, holdI;
+const stopHold = () => { clearTimeout(holdT); clearInterval(holdI); };
+$('rows').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  e.preventDefault();
+  const k = b.dataset.k, d = +b.dataset.d;
+  bump(k, d);
+  stopHold();
+  holdT = setTimeout(() => { holdI = setInterval(() => bump(k, d), 90); }, 420);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('rows').addEventListener(ev, stopHold));
+$('rows').addEventListener('keydown', e => {
+  const b = e.target.closest('button[data-k]');
+  if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); bump(b.dataset.k, +b.dataset.d); }
+});
+F.forEach(f => {
+  const el = $('f-' + f.k);
+  el.addEventListener('focus', () => el.select());
+  el.addEventListener('change', () => { cfg[f.k] = clamp(f, f.time ? parse(el.value) : Math.round(+el.value) || f.min); refresh(); });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); });
+});
+$('t-beep').addEventListener('change', e => { cfg.beep = e.target.checked; refresh(); });
+$('t-voice').addEventListener('change', e => { cfg.voice = e.target.checked; refresh(); });
+$('t-skip').addEventListener('change', e => { cfg.skipLast = e.target.checked; refresh(); });
+
+const pname = p => `${p.work}/${p.rest} × ${p.sets}`;
+function renderPresets() {
+  $('presets').innerHTML =
+    BUILT.map((p, i) => `<span class="chip fixed"><button data-b="${i}">${p.name}</button></span>`).join('') +
+    mine.map((p, i) => `<span class="chip"><button data-m="${i}">${pname(p)}${p.prep ? '' : ' · 준비 없음'}</button><button class="x" data-x="${i}" aria-label="${pname(p)} 삭제">×</button></span>`).join('');
+}
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.x != null) { mine.splice(+b.dataset.x, 1); store.set('it.presets', mine); renderPresets(); return; }
+  const p = b.dataset.b != null ? BUILT[+b.dataset.b] : mine[+b.dataset.m];
+  Object.assign(cfg, { prep: p.prep, work: p.work, rest: p.rest, sets: p.sets });
+  refresh();
+});
+$('save').addEventListener('click', () => {
+  const p = { prep: cfg.prep, work: cfg.work, rest: cfg.rest, sets: cfg.sets };
+  if (!mine.some(m => m.prep === p.prep && m.work === p.work && m.rest === p.rest && m.sets === p.sets)) mine.push(p);
+  store.set('it.presets', mine); renderPresets();
+  $('save').textContent = '저장했어요'; setTimeout(() => { $('save').textContent = '현재 설정 저장'; }, 1400);
+});
+
+/* ---------- sound ---------- */
+let ac, koVoice;
+const pickVoice = () => { try { const v = speechSynthesis.getVoices(); koVoice = v.find(x => /^ko/i.test(x.lang) && /yuna|유나/i.test(x.name)) || v.find(x => /^ko/i.test(x.lang)); } catch (e) {} };
+if ('speechSynthesis' in window) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+const unlock = () => {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state !== 'running') ac.resume();
+    const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0);
+  } catch (e) {}
+  try { if (cfg.voice && 'speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
+};
+const tone = (f, dur, at = 0) => {
+  if (!ac || !cfg.beep) return;
+  try {
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(), v = .35;
+    o.type = 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01);
+    g.gain.setValueAtTime(v, t + dur - .04); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+};
+const say = txt => {
+  if (!cfg.voice || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = 1.15; u.volume = 1;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+};
+$('test').addEventListener('click', () => {
+  unlock();
+  tone(880, .14, .05); tone(880, .14, .45); tone(1320, .5, .85);
+  say('3초 후 휴식');
+});
+
+/* ---------- run ---------- */
+const NAMES = { prep: '준비', work: '운동', rest: '휴식' };
+let ph = [], idx = 0, end = 0, left = 0, total = 0, paused = false, running = false, lastSec = null, iv = null, wake = null, armT;
+
+const getWake = async () => { try { if ('wakeLock' in navigator && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { wake = null; } };
+const dropWake = () => { try { wake && wake.release(); } catch (e) {} wake = null; };
+
+const begin = (i, startAt) => {
+  idx = i; const p = ph[i];
+  end = startAt + p.d * 1000; lastSec = Infinity;
+  $('run').dataset.t = p.t;
+  $('rPhase').textContent = NAMES[p.t];
+  $('rSet').innerHTML = p.t === 'prep' ? '' : `${p.s}<small> / ${cfg.sets} 세트</small>`;
+  const nx = ph[i + 1];
+  $('rNext').textContent = nx ? `다음 · ${NAMES[nx.t]} ${fmt(nx.d)}${nx.t === 'work' ? ` (${nx.s}세트)` : ''}` : '마지막 구간';
+  [...$('rTl').children].forEach((el, j) => { el.className = ph[j].t + (j < i ? ' past' : j === i ? ' on' : ''); });
+};
+const enterCue = p => {
+  if (p.t === 'work') { tone(1320, .55); say(p.s === cfg.sets && cfg.sets > 1 ? '마지막 세트, 시작' : '시작'); }
+  else if (p.t === 'rest') { tone(660, .55); say('휴식'); }
+  else { say('준비'); }
+};
+const warn = sec => {
+  const el = $('rTime'); el.classList.remove('warn'); void el.offsetWidth; el.classList.add('warn');
+  if (sec === 3 && cfg.voice) {
+    const nx = ph[idx + 1];
+    say(!nx ? '3초 후 종료' : nx.t === 'rest' ? '3초 후 휴식' : '3초 후 운동 시작');
+  } else tone(880, .14);
+};
+const finish = () => {
+  running = false; clearInterval(iv); iv = null;
+  $('run').dataset.t = 'end';
+  $('rPhase').textContent = '완료';
+  $('rSet').innerHTML = `${cfg.sets}<small> 세트</small>`;
+  $('rTime').textContent = fmt(total);
+  $('rNext').textContent = '수고하셨어요! 총 운동 시간';
+  $('rBar').style.width = '100%';
+  [...$('rTl').children].forEach(el => el.classList.add('past'));
+  $('bPause').textContent = '다시 하기'; $('bSkip').hidden = true; $('bStop').textContent = '닫기';
+  $('rTotal').textContent = '';
+  tone(1320, .18); tone(1320, .18, .25); tone(1760, .7, .5);
+  say('운동 끝. 수고하셨습니다');
+  dropWake();
+};
+const paint = now => {
+  const p = ph[idx], r = paused ? left : (end - now) / 1000;
+  const sec = Math.max(0, Math.ceil(r - 1e-6));
+  $('rTime').textContent = sec < 60 ? sec : fmt(sec);
+  $('rBar').style.width = Math.min(100, (1 - r / p.d) * 100) + '%';
+  let rem = Math.max(0, r); for (let j = idx + 1; j < ph.length; j++) rem += ph[j].d;
+  $('rTotal').textContent = '남은 시간 ' + fmt(Math.ceil(rem));
+  return sec;
+};
+const tick = () => {
+  if (!running || paused) return;
+  const now = performance.now();
+  let moved = false;
+  while (now >= end) {
+    if (idx + 1 >= ph.length) { finish(); return; }
+    begin(idx + 1, end); moved = true;
+  }
+  if (moved) enterCue(ph[idx]);
+  const sec = paint(now);
+  if (sec !== lastSec) {
+    if (lastSec !== Infinity || !moved) { if (sec >= 1 && sec <= 3 && sec < lastSec) warn(sec); }
+    lastSec = sec;
+  }
+};
+const startRun = () => {
+  unlock();
+  ph = plan(); total = ph.reduce((a, x) => a + x.d, 0);
+  $('rTl').innerHTML = tlHtml(ph);
+  $('bPause').textContent = '일시정지'; $('bSkip').hidden = false; $('bStop').textContent = '종료'; $('bStop').classList.remove('arm');
+  paused = false; running = true;
+  $('run').hidden = false;
+  begin(0, performance.now());
+  enterCue(ph[0]);
+  paint(performance.now());
+  clearInterval(iv); iv = setInterval(tick, 50);
+  getWake();
+};
+const closeRun = () => {
+  running = false; clearInterval(iv); iv = null;
+  try { speechSynthesis.cancel(); } catch (e) {}
+  $('run').hidden = true; dropWake();
+};
+const togglePause = () => {
+  if (!running) { startRun(); return; }
+  const now = performance.now();
+  if (!paused) { paused = true; left = (end - now) / 1000; $('bPause').textContent = '계속'; $('rPhase').textContent = NAMES[ph[idx].t] + ' · 일시정지'; try { speechSynthesis.cancel(); } catch (e) {} }
+  else { unlock(); paused = false; end = now + left * 1000; $('bPause').textContent = '일시정지'; $('rPhase').textContent = NAMES[ph[idx].t]; }
+  paint(now);
+};
+
+$('go').addEventListener('click', startRun);
+$('bPause').addEventListener('click', togglePause);
+$('bSkip').addEventListener('click', () => {
+  if (!running) return;
+  if (idx + 1 >= ph.length) { finish(); return; }
+  const now = performance.now();
+  paused = false; $('bPause').textContent = '일시정지';
+  begin(idx + 1, now); enterCue(ph[idx]); paint(now);
+});
+$('bStop').addEventListener('click', () => {
+  const b = $('bStop');
+  if (!running || b.classList.contains('arm')) { clearTimeout(armT); b.classList.remove('arm'); closeRun(); return; }
+  b.classList.add('arm'); b.textContent = '한 번 더';
+  armT = setTimeout(() => { b.classList.remove('arm'); b.textContent = '종료'; }, 2500);
+});
+$('rMid').addEventListener('click', () => { if (running) togglePause(); });
+document.addEventListener('keydown', e => {
+  if ($('run').hidden) return;
+  if (e.key === ' ') { e.preventDefault(); togglePause(); }
+  if (e.key === 'Escape') closeRun();
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && running) { getWake(); try { ac && ac.resume(); } catch (e) {} tick(); } });
+
+if (hot) hot.snapshot(() => ({ cfg }));
+refresh();
+}
+</script>
+</body>
+</html>
