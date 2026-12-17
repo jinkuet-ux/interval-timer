@@ -6,9 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>인터벌 타이머</title>
 <meta name="claude:search" content="운동용 인터벌 타이머 앱. 준비·운동·휴식 시간과 세트 수를 정하고 시작하면, 각 구간이 끝나기 3초 전에 비프음과 한국어 음성으로 알려준다. 운동은 주황, 휴식은 파랑으로 화면 전체가 바뀌는 큰 숫자 타이머이며 타바타 같은 프리셋과 내 설정 저장을 지원한다. HIIT 타이머, 타바타 타이머, 서킷 트레이닝 타이머.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="인터벌">
+<meta name="theme-color" content="#ff4f2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f2ee,#111214);--card:light-dark(#fff,#1b1d20);--ink:light-dark(#141518,#f2f2f0);--mute:light-dark(#5d6168,#9b9ea4);--line:light-dark(#e0ded8,#2b2e32);--work:#ff4f2e;--rest:#1f7fe8;--prep:#3b414b;--end:#15171a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -18,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--rest);outline-offset:2px}
-.num{font-family:"Barlow Condensed","Noto Sans KR",sans-serif;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.num{font-family:"Avenir Next Condensed","Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em}
 .band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1100px;margin:0 auto}
 
@@ -415,6 +418,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 if (hot) hot.snapshot(() => ({ cfg }));
 refresh();
+if ('serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 }
 </script>
 </body>
